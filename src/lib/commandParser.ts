@@ -23,7 +23,15 @@ export type RectangleCommand = {
   line: number;
 };
 
-export type ParsedCommand = MoveCommand | StopCommand | RectangleCommand;
+export type EraseCommand = {
+  type: "ERASE";
+  direction: Direction;
+  distance: number;
+  raw: string;
+  line: number;
+};
+
+export type ParsedCommand = MoveCommand | StopCommand | RectangleCommand | EraseCommand;
 
 export type ValidationIssue = {
   line: number;
@@ -68,10 +76,10 @@ export const parseCommands = (input: string): ParseResult => {
     const tokens = stripped.split(/\s+/);
     const keyword = tokens[0].toUpperCase();
 
-    if (keyword !== "MOVE" && keyword !== "STOP" && keyword !== "RECTANGLE") {
+    if (keyword !== "MOVE" && keyword !== "STOP" && keyword !== "RECTANGLE" && keyword !== "ERASE") {
       errors.push({
         line: lineNumber,
-        message: `Unknown command "${tokens[0]}". Use MOVE, RECTANGLE, or STOP.`,
+        message: `Unknown command "${tokens[0]}". Use MOVE, RECTANGLE, ERASE, or STOP.`,
       });
       return;
     }
@@ -166,6 +174,62 @@ export const parseCommands = (input: string): ParseResult => {
         type: "RECTANGLE",
         width,
         height,
+        raw: stripped,
+        line: lineNumber,
+      });
+      if (!openFigure) openFigure = true;
+      hasPendingMove = true;
+      return;
+    }
+
+    if (keyword === "ERASE") {
+      const eraseRest = stripped.slice(5).trim();
+      if (!eraseRest) {
+        errors.push({
+          line: lineNumber,
+          message: "ERASE requires direction and distance, like: ERASE UP 10.",
+        });
+        return;
+      }
+
+      const eraseTokens = eraseRest.split(/\s+/).filter(Boolean);
+      if (eraseTokens.length < 2) {
+        errors.push({
+          line: lineNumber,
+          message: "ERASE requires direction and distance, like: ERASE UP 10.",
+        });
+        return;
+      }
+
+      const direction = eraseTokens[0].toUpperCase() as Direction;
+      if (!directionSet.has(direction)) {
+        errors.push({
+          line: lineNumber,
+          message: `Unknown direction "${eraseTokens[0]}". Use UP, DOWN, LEFT, or RIGHT.`,
+        });
+        return;
+      }
+
+      const distance = parseNumber(eraseTokens.slice(1).join(" "));
+      if (distance === null || distance <= 0) {
+        errors.push({
+          line: lineNumber,
+          message: "ERASE distance must be greater than zero.",
+        });
+        return;
+      }
+      if (!hasPosition) {
+        errors.push({
+          line: lineNumber,
+          message: "First command must be MOVE with coordinates.",
+        });
+        return;
+      }
+
+      commands.push({
+        type: "ERASE",
+        direction,
+        distance,
         raw: stripped,
         line: lineNumber,
       });

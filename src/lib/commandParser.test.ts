@@ -59,6 +59,24 @@ MOVE LEFT 100
     expect(result.errors[0].message).toMatch(/greater than zero/i);
   });
 
+  it("parses ERASE with direction and distance", () => {
+    const result = parseCommands("MOVE 0,0\nERASE UP 10");
+    expect(result.errors).toHaveLength(0);
+    expect(result.commands.length).toBe(2);
+  });
+
+  it("rejects ERASE without direction", () => {
+    const result = parseCommands("MOVE 0,0\nERASE 10");
+    expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.errors[0].message).toMatch(/requires direction and distance/i);
+  });
+
+  it("rejects ERASE before initial MOVE", () => {
+    const result = parseCommands("ERASE UP 10");
+    expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.errors[0].message).toMatch(/First command must be MOVE/i);
+  });
+
   it("ignores inline comments", () => {
     const result = parseCommands("MOVE 0,0 # start here\nMOVE UP 10 # step");
     expect(result.errors).toHaveLength(0);

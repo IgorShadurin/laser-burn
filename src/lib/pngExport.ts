@@ -116,13 +116,10 @@ export const exportCommandsToPng = async (
   const context = canvas.getContext("2d");
   if (!context) return;
 
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, sizePx, sizePx);
-
   context.save();
   context.translate(0, sizePx);
   context.scale(pixelsPerMm, -pixelsPerMm);
-  context.lineWidth = 0.5;
+  context.lineWidth = 1 / pixelsPerMm;
   context.strokeStyle = "#0a0a0a";
   context.lineCap = "square";
 
@@ -144,7 +141,9 @@ export const exportCommandsToPng = async (
   const pixelsPerMeter = Math.round(pixelsPerMm * 1000);
   const patched = insertPhysChunk(buffer, pixelsPerMeter, pixelsPerMeter);
 
-  const finalBlob = new Blob([patched], { type: "image/png" });
+  const arrayBuffer = new ArrayBuffer(patched.byteLength);
+  new Uint8Array(arrayBuffer).set(patched);
+  const finalBlob = new Blob([arrayBuffer], { type: "image/png" });
   const url = URL.createObjectURL(finalBlob);
   const link = document.createElement("a");
   link.href = url;
